@@ -539,7 +539,7 @@ impl Default for UiState {
 
 /// Macro to generate Theme and ThemeOverride
 macro_rules! theme {
-    ($($name: ident : $ty: ty, $with: ident,)*) => {
+    ($($name: ident : $ty: ty, $with: ident, $from: ident,)*) => {
         #[derive(Clone)]
         pub struct Theme {
             $(pub $name: $ty),*
@@ -555,6 +555,13 @@ macro_rules! theme {
             pub fn $with(mut self, value: impl Into<Option<$ty>>) -> Self {
                 self.$name = value.into();
                 self
+            }
+
+            pub fn $from(value: impl Into<Option<$ty>>) -> Self {
+                Self {
+                    $name: value.into(),
+                    ..Default::default()
+                }
             }
             )*
 
@@ -573,30 +580,30 @@ macro_rules! theme {
 }
 
 theme!(
-    background: ThemeEntry, with_background,
-    window_background: ThemeEntry, with_window_background,
-    window_title_color: Color, with_window_title_color,
-    window_outline_color: Color, with_window_outline_color,
-    primary_color: Color, with_primary_color,
-    secondary_color: Color, with_secondary_color,
-    button_default: ThemeEntry, with_button_default,
-    button_hovered: Option<ThemeEntry>, with_button_hovered,
-    button_pressed: Option<ThemeEntry>, with_button_pressed,
-    button_text_color: Option<Color>, with_button_text_color,
-    context_background: ThemeEntry, with_context_background,
-    drop_target_default: ThemeEntry, with_drop_target_default,
-    drop_target_hovered: Option<ThemeEntry>, with_drop_target_hovered,
-    text_padding: u16, with_text_padding,
-    font_size: u16, with_font_size,
-    padding: Padding, with_padding,
-    scroll_bar_size: u16, with_scroll_bar_size,
-    window_title_height: u8, with_window_title_height,
-    font: Handle<OwnedTypeFace>, with_font,
-    window_padding: u8, with_window_padding,
-    button_width: WrapperSize, with_button_width,
-    button_height: WrapperSize, with_button_height,
-    grid_row_border_height: i32, with_grid_row_border_height,
-    grid_row_border_color: Color, with_grid_row_border_color,
+    background: ThemeEntry, with_background, from_background,
+    window_background: ThemeEntry, with_window_background, from_window_background,
+    window_title_color: Color, with_window_title_color, from_window_title_color,
+    window_outline_color: Color, with_window_outline_color, from_window_outline_color,
+    primary_color: Color, with_primary_color, from_primary_color,
+    secondary_color: Color, with_secondary_color, from_secondary_color,
+    button_default: ThemeEntry, with_button_default, from_button_default,
+    button_hovered: Option<ThemeEntry>, with_button_hovered, from_button_hovered,
+    button_pressed: Option<ThemeEntry>, with_button_pressed, from_button_pressed,
+    button_text_color: Option<Color>, with_button_text_color, from_button_text_color,
+    context_background: ThemeEntry, with_context_background, from_context_background,
+    drop_target_default: ThemeEntry, with_drop_target_default, from_drop_target_default,
+    drop_target_hovered: Option<ThemeEntry>, with_drop_target_hovered, from_drop_target_hovered,
+    text_padding: u16, with_text_padding, from_text_padding,
+    font_size: u16, with_font_size, from_font_size,
+    padding: Padding, with_padding, from_padding,
+    scroll_bar_size: u16, with_scroll_bar_size, from_scroll_bar_size,
+    window_title_height: u8, with_window_title_height, from_window_title_height,
+    font: Handle<OwnedTypeFace>, with_font, from_font,
+    window_padding: u8, with_window_padding, from_window_padding,
+    button_width: WrapperSize, with_button_width, from_button_width,
+    button_height: WrapperSize, with_button_height, from_button_height,
+    grid_row_border_height: i32, with_grid_row_border_height, from_grid_row_border_height,
+    grid_row_border_color: Color, with_grid_row_border_color, from_grid_row_border_color,
 );
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
