@@ -234,39 +234,34 @@ impl<'a> AssetRegistry<'a> {
         self.basepaths.0.iter().cloned()
     }
 
-    /// waits for the asset load to complete before proceeding
-    pub fn load_sync<T: 'static + Send>(&mut self, path: impl AsRef<std::path::Path>) -> Handle<T> {
-        // TODO: only the future handling is different, could probably dedupe more
-
+    /// loads an asset synchronously, does not insert into Assets
+    pub fn load_sync<T: 'static + Send>(
+        &mut self,
+        path: impl AsRef<std::path::Path>,
+    ) -> Result<T, AssetLoadError> {
         let path = path.as_ref().to_path_buf();
 
-        let handle = Assets::<T>::allocate();
         let futures = self
             .iter_file_loaders()
             .map(|loader| (path.clone(), self.loaders.load::<T>(path.clone(), loader)))
             .collect::<Vec<_>>();
-        self.state
-            .0
-            .insert(handle.id().id(), AssetLoadState::default());
 
         let result_channel: ReceiverChannel<T> =
             Arc::new(Oneshot::<(Handle<T>, Result<T, AssetLoadError>)>::default());
 
         pollster::block_on(try_load_asset(
             self.semaphore.0.acquire(),
-            handle.clone(),
+            Handle::default(),
             Arc::clone(&result_channel),
             futures,
             path,
         ));
 
-        self.recv
-            .0
-            .entry(TypeId::of::<T>())
-            .or_default()
-            .push(ErasedReceiver::new(result_channel));
+        let (_, result) = result_channel
+            .try_receive()
+            .expect("Result was not in the channel after try_load_asset");
 
-        handle
+        result
     }
 
     pub fn load<T: 'static + Send>(&mut self, path: impl AsRef<std::path::Path>) -> Handle<T> {
