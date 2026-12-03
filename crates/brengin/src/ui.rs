@@ -3214,6 +3214,15 @@ impl<'a> Ui<'a> {
         self.ui_state.layer = layer;
     }
 
+    /// Like [child](Ui::child), but also submits the rect for the children
+    pub fn group(&mut self, contents: impl FnOnce(&mut Self, WidgetInfo)) {
+        let WidgetInfo { id, .. } = self.begin_widget();
+        let history_start = self.ui_state.rect_history.len();
+        self.child(contents);
+        let bounds = self.history_bounding_rect(history_start);
+        self.submit_rect(id, bounds, self.theme().padding);
+    }
+
     pub fn tooltip(&mut self, desc: TooltipDescriptor) -> Response<()> {
         // A tooltip only contains a label, so its final size can be measured
         // before drawing; unlike arbitrary context menu callbacks it needs no
