@@ -3242,10 +3242,9 @@ impl<'a> Ui<'a> {
             text_width = text_width.max(shape.texture.width() as i32 + text_padding);
             text_height += shape.texture.height() as i32;
         }
-        let outline = 1;
         let natural = IVec2::new(
-            text_width + 2 * text_padding + 2 * outline,
-            text_height + 2 * text_padding + 2 * outline,
+            text_width + 2 * text_padding,
+            text_height + 2 * text_padding,
         );
         let viewport = self.ui_state.viewport;
         let overflow = natural.x > viewport.width() || natural.y > viewport.height();
@@ -3258,40 +3257,41 @@ impl<'a> Ui<'a> {
             };
         let bounds = popup_bounds(IVec2::new(desc.x, desc.y), desired, viewport, [0; 4]);
         let content_bounds = UiRect {
-            min_x: bounds.min_x + outline,
-            min_y: bounds.min_y + outline,
-            max_x: (bounds.max_x - outline).max(bounds.min_x + outline),
-            max_y: (bounds.max_y - outline).max(bounds.min_y + outline),
+            min_x: bounds.min_x,
+            min_y: bounds.min_y,
+            max_x: (bounds.max_x).max(bounds.min_x + 2),
+            max_y: (bounds.max_y).max(bounds.min_y + 2),
         };
         let old_bounds = mem::replace(&mut self.ui_state.bounds, content_bounds);
         let old_scissor = mem::replace(&mut self.ui_state.scissor_idx, 0);
-        self.push_scissor(bounds);
         let old_layer = mem::replace(&mut self.ui_state.layer, CONTEXT_LAYER + 2);
         let history_start = self.ui_state.rect_history.len();
         let ids = self.ui_state.widget_ids.len();
         let WidgetInfo { id, is_hovered, .. } = self.begin_widget();
 
-        self.children_content(|ui| {
-            if overflow && content_bounds.width() > bar && content_bounds.height() > bar {
-                ui.scroll_area(
-                    ScrollDescriptor {
-                        width: Some(UiCoord::Percent(100)),
-                        height: Some(UiCoord::Percent(100)),
-                    },
-                    |ui| {
+        self.with_outline(
+            OutlineDescriptor {
+                outline_color: Color::BLACK,
+                outline_radius: 1,
+            },
+            |ui| {
+                ui.children_content(|ui| {
+                    if overflow && content_bounds.width() > bar && content_bounds.height() > bar {
+                        ui.scroll_area(
+                            ScrollDescriptor {
+                                width: Some(UiCoord::Percent(100)),
+                                height: Some(UiCoord::Percent(100)),
+                            },
+                            |ui| {
+                                ui.label(desc.label);
+                            },
+                        );
+                    } else {
                         ui.label(desc.label);
-                    },
-                );
-            } else {
-                ui.label(desc.label);
-            }
-        });
-
-        let color = match self.theme.context_background {
-            ThemeEntry::Color(color) => color,
-            ThemeEntry::Image(_) => self.theme.secondary_color,
-        };
-        self.color_rect_from_rect_with_outline(bounds, color, CONTEXT_LAYER + 1, Color::BLACK, 2);
+                    }
+                });
+            },
+        );
 
         // Tooltips do not participate in their parent's layout or hit testing.
         let tooltip_ids: Vec<_> = self.ui_state.widget_ids[ids..].to_vec();
