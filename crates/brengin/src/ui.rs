@@ -4161,18 +4161,15 @@ impl<'a> UiRoot<'a> {
         }
 
         let layout_dir = desc.content_layout.unwrap_or(self.ui.ui_state.layout_dir);
-        let bounds = layout_rect(RectLayoutDescriptor {
-            width: outer_rect.width(),
-            height: outer_rect.height(),
-            padding: Some(padding),
-            dir: layout_dir,
-            bounds: outer_rect,
-        });
+        // `layout_rect` only shifts the box along the flow axis, then pins the
+        // cross axis to the unpadded edge. A horizontal or centered top panel
+        // therefore kept `padding.top` out of the content context. Inset all
+        // four sides so the context is the area inside the padding.
+        let bounds = inset_rect(outer_rect, padding);
 
         let old_scissor = self.ui.push_scissor(bounds);
         let old_layer = self.ui.push_layer();
 
-        // bounds is already padded, it is the content area
         self.ui.ui_state.bounds = bounds;
         let old_layout_dir = mem::replace(&mut self.ui.ui_state.layout_dir, layout_dir);
 
@@ -4779,6 +4776,30 @@ fn padded_rect(padding: Padding, mut bounds: UiRect) -> UiRect {
     bounds.min_y = bounds.min_y.min(bounds.max_y);
 
     bounds
+}
+
+/// Shrink `bounds` by `padding` on every side.
+///
+/// When the padding is larger than the rect, collapse to a point that stays inside `bounds`
+/// instead of spilling past the aligned edge.
+fn inset_rect(bounds: UiRect, padding: Padding) -> UiRect {
+    let [left, right, top, bottom] = padding.as_abs(bounds.width().max(0), bounds.height().max(0));
+    let min_x = bounds.min_x + left;
+    let max_x = bounds.max_x - right;
+    let min_y = bounds.min_y + top;
+    let max_y = bounds.max_y - bottom;
+
+    let min_x = min_x.clamp(bounds.min_x, bounds.max_x);
+    let max_x = max_x.max(min_x);
+    let min_y = min_y.clamp(bounds.min_y, bounds.max_y);
+    let max_y = max_y.max(min_y);
+
+    UiRect {
+        min_x,
+        min_y,
+        max_x,
+        max_y,
+    }
 }
 
 #[derive(Default)]
