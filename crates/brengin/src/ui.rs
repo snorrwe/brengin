@@ -1358,7 +1358,6 @@ impl<'a> Ui<'a> {
         let mut text_y = 0;
         let mut line_height = 0;
         let text_rects = self.ui_state.text_rects.len();
-        let line_x = self.theme.text_padding as i32;
         for line in label.split('\n') {
             if line.is_empty() {
                 text_y += line_height;
@@ -1369,11 +1368,11 @@ impl<'a> Ui<'a> {
             let pic = &e.texture;
             let line_width = pic.width() as i32;
             line_height = pic.height() as i32;
-            w = w.max(line_width + line_x);
+            w = w.max(line_width);
             h += line_height;
 
             self.text_rect(
-                line_x,
+                0,
                 text_y,
                 line_width,
                 line_height,
@@ -1396,13 +1395,7 @@ impl<'a> Ui<'a> {
 
         self.submit_rect(id, rect, self.theme.padding);
 
-        let offset = layout_rect(RectLayoutDescriptor {
-            padding: Some(Padding::splat(text_padding)),
-            width: w,
-            height: h,
-            dir: self.ui_state.layout_dir,
-            bounds: rect,
-        });
+        let offset = inset_rect(rect, Padding::splat(text_padding));
 
         for r in &mut self.ui_state.text_rects[text_rects..] {
             r.x += offset.min_x;
@@ -1662,13 +1655,7 @@ impl<'a> Ui<'a> {
                             dir: ui.ui_state.layout_dir,
                             bounds: ui.ui_state.bounds,
                         });
-                        let inner = layout_rect(RectLayoutDescriptor {
-                            padding: Some(Padding::splat(padding)),
-                            width,
-                            height,
-                            dir: LayoutDirection::TopDown(HorizontalAlignment::Center),
-                            bounds: rect,
-                        });
+                        let inner = inset_rect(rect, Padding::splat(padding));
 
                         let last_layer = ui.push_layer();
 
@@ -3163,15 +3150,8 @@ impl<'a> Ui<'a> {
     /// Add a margin around the inner contents
     pub fn margin(&mut self, m: Padding, contents: impl FnOnce(&mut Self)) {
         let WidgetInfo { id, .. } = self.begin_widget();
+        // Content is the parent bounds inset by `m` on every side.
         let original_bounds = self.padd_bounds_impl(m);
-        let bounds = self.ui_state.bounds;
-        self.ui_state.bounds = layout_rect(RectLayoutDescriptor {
-            width: bounds.width(),
-            height: bounds.height(),
-            padding: Some(m),
-            dir: LayoutDirection::Center,
-            bounds: original_bounds,
-        });
 
         let history_start = self.ui_state.rect_history.len();
 
