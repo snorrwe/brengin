@@ -2540,7 +2540,7 @@ impl<'a> Ui<'a> {
     fn padd_bounds_impl(&mut self, padding: Padding) -> UiRect {
         let bounds = self.ui_state.bounds;
 
-        self.ui_state.bounds = padded_rect(padding, bounds);
+        self.ui_state.bounds = padded_rect(padding, bounds, self.ui_state.layout_dir);
 
         bounds
     }
@@ -2559,28 +2559,24 @@ impl<'a> Ui<'a> {
         let history_start = self.ui_state.rect_history.len();
         let bounds = self.padd_bounds();
 
-        let r = outline_radius as i32;
-        self.ui_state.bounds.min_x += r;
-        self.ui_state.bounds.min_y += r;
-        // apply padding to the children content too
+        // Leave one radius for the background inset and one for the stroke.
+        let border = 2 * outline_radius as i32;
+        self.padd_bounds_impl(Padding::splat(border));
         self.padd_bounds();
-        //////////////////
         self.children_content(content);
-        //////////////////
 
-        let mut rect = self.history_bounding_rect(history_start);
+        let mut background = self.history_bounding_rect(history_start);
+        background.grow_x(border);
+        background.grow_y(border);
+        let mut painted = background;
+        painted.grow_x(border);
+        painted.grow_y(border);
+
         self.ui_state.bounds = bounds;
-        self.submit_rect(id, rect, self.theme.padding);
+        self.submit_rect(id, painted, self.theme.padding);
         self.ui_state.layer = last_layer;
-
-        rect.min_x -= r;
-        rect.max_x += r;
-        rect.min_y -= r;
-        rect.max_y += r;
-        // TODO: would be nice to support this drawing mode in the renderer, currently it will draw
-        // a lot of transparent pixels
         self.color_rect_from_rect_with_outline(
-            rect,
+            background,
             match self.theme().context_background {
                 ThemeEntry::Color(color) => color,
                 ThemeEntry::Image(_) => self.theme().secondary_color,
@@ -4745,15 +4741,25 @@ pub struct AreaDescriptor {
     pub scroll_on_overflow: bool,
 }
 
-fn padded_rect(padding: Padding, mut bounds: UiRect) -> UiRect {
+fn padded_rect(padding: Padding, mut bounds: UiRect, dir: LayoutDirection) -> UiRect {
     let [left, right, top, bottom] = padding.as_abs(bounds.width(), bounds.height());
     bounds.min_x += left;
     bounds.min_y += top;
     bounds.max_x -= right;
     bounds.max_y -= bottom;
 
-    bounds.min_x = bounds.min_x.min(bounds.max_x);
-    bounds.min_y = bounds.min_y.min(bounds.max_y);
+    // In scroll overflow, collapse at the padded leading edge instead of
+    // moving the layout cursor back into the previous widget.
+    if matches!(dir, LayoutDirection::RightLeft(_)) {
+        bounds.min_x = bounds.min_x.min(bounds.max_x);
+    } else {
+        bounds.max_x = bounds.max_x.max(bounds.min_x);
+    }
+    if matches!(dir, LayoutDirection::BottomUp(_)) {
+        bounds.min_y = bounds.min_y.min(bounds.max_y);
+    } else {
+        bounds.max_y = bounds.max_y.max(bounds.min_y);
+    }
 
     bounds
 }
