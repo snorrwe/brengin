@@ -36,7 +36,7 @@ struct Vertex {
 
 struct Instance {
     @location(2) pos: vec3<f32>,
-    @location(3) scale: vec2<f32>,
+    @location(3) scale: f32,
     @location(4) uv: vec4<f32>,
     @location(5) mask_uv: vec4<f32>,
     @location(6) color_flip: u32,
@@ -75,13 +75,13 @@ fn vs_main(
     out.mask_uv = mix(instance.mask_uv.xy, instance.mask_uv.zw, uv);
 
     // billboarding
-    let scale_x = instance.scale.x;
+    let scale_x = instance.scale;
     var pos = vec4<f32>(instance.pos, 1.0);
     let up: vec4<f32> = -camera.view[1];
     let right: vec4<f32> = camera.view[0];
 
     pos += right * model.pos.x * scale_x;
-    pos += up * model.pos.y * instance.scale.y;
+    pos += up * model.pos.y * instance.scale;
 
     out.clip_position = camera.view_proj * pos;
     return out;

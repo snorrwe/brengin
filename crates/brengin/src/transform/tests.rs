@@ -4,7 +4,7 @@ use super::*;
 fn test_inverse() {
     let transform = Transform::from_position(Vec3::new(1.0, 2.0, 3.0))
         .with_rotation(Quat::from_rotation_x(0.12))
-        .with_scale(Vec3::new(0.2, 0.1, 0.88));
+        .with_scale(0.2);
 
     const EPSILON: f32 = 0.000001;
 

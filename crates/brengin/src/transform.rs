@@ -126,13 +126,13 @@ impl AsMut<Transform> for GlobalTransform {
 #[derive(Debug, Clone, Copy)]
 pub struct Transform {
     pub pos: Vec3,
-    pub scale: Vec3,
+    pub scale: f32,
     pub rot: Quat,
 }
 
 impl Transform {
     pub fn compute_matrix(&self) -> glam::Mat4 {
-        glam::Mat4::from_scale_rotation_translation(self.scale, self.rot, self.pos)
+        glam::Mat4::from_scale_rotation_translation(Vec3::splat(self.scale), self.rot, self.pos)
     }
 
     pub fn transform_point(&self, pos: Vec3) -> Vec3 {
@@ -144,7 +144,7 @@ impl Transform {
         self.rot.inverse() * (pos - self.pos) / self.scale
     }
 
-    pub fn from_scale(scale: Vec3) -> Self {
+    pub fn from_scale(scale: f32) -> Self {
         Self {
             scale,
             ..Default::default()
@@ -165,7 +165,7 @@ impl Transform {
         }
     }
 
-    pub fn with_scale(mut self, scale: Vec3) -> Self {
+    pub fn with_scale(mut self, scale: f32) -> Self {
         self.scale = scale;
         self
     }
@@ -338,7 +338,7 @@ impl Default for Transform {
     fn default() -> Self {
         Transform {
             pos: Vec3::ZERO,
-            scale: Vec3::splat(1.0),
+            scale: 1.0,
             rot: Quat::default(),
         }
     }

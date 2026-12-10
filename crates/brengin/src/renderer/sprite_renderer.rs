@@ -89,7 +89,7 @@ fn update_cull(
         let Some(sheet) = assets.get(sheet) else {
             return;
         };
-        cull.0 = (sheet.box_size.x * tr.scale.x).max(sheet.box_size.y * tr.scale.y);
+        cull.0 = (sheet.box_size.x * tr.scale).max(sheet.box_size.y * tr.scale);
     });
 }
 
@@ -161,7 +161,7 @@ fn compute_sprite_instances(
 ) {
     q.par_for_each_mut(|(tr, i, instance, sheet)| {
         let pos = tr.0.pos.to_array();
-        let scale = tr.0.scale.truncate().to_array();
+        let scale = tr.0.scale;
         let Some(sprite_rendering_data) = pipeline.sheets.get(&sheet.id()) else {
             return;
         };
@@ -538,7 +538,7 @@ impl<'a> RenderCommand<'a> for SpriteRenderCommand {
 #[derive(Default, Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 struct SpriteInstanceRaw {
     pos: [f32; 3],
-    scale: [f32; 2],
+    scale: f32,
     uv: [f32; 4],
     mask_uv: [f32; 4],
     /// rgb 24 bits, bool 8 bits
@@ -549,7 +549,7 @@ impl SpriteInstanceRaw {
     fn desc<'a>() -> wgpu::VertexBufferLayout<'a> {
         use std::mem;
         const POS_SIZE: wgpu::BufferAddress = mem::size_of::<[f32; 3]>() as wgpu::BufferAddress;
-        const SCALE_SIZE: wgpu::BufferAddress = mem::size_of::<[f32; 2]>() as wgpu::BufferAddress;
+        const SCALE_SIZE: wgpu::BufferAddress = mem::size_of::<f32>() as wgpu::BufferAddress;
         const UV_SIZE: wgpu::BufferAddress = mem::size_of::<[f32; 4]>() as wgpu::BufferAddress;
         wgpu::VertexBufferLayout {
             array_stride: mem::size_of::<SpriteInstanceRaw>() as wgpu::BufferAddress,
