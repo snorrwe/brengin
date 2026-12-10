@@ -1,7 +1,3 @@
-// TODO:
-// gc freed rects
-// use the atlas in renderers
-
 use std::collections::BTreeMap;
 
 use cecs::query_collection;
@@ -221,7 +217,6 @@ impl TextureAtlasRegistry<'_> {
         self.upload_rgba(rect, &rgba, image.width(), image.height());
     }
 
-    // TODO: RAII / GC unused rects
     pub fn deallocate(&mut self, rect: AtlasRect) {
         if let Some(atlas) = self.atlases.get_by_id_mut(rect.asset_handle.id()) {
             atlas.deallocate(rect.node_id);
