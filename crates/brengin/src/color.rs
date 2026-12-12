@@ -1,9 +1,11 @@
 use std::str::FromStr;
 
+use serde_derive::{Deserialize, Serialize};
+
 #[cfg(test)]
 mod tests;
 
-#[derive(Clone, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, PartialOrd, Ord, Eq, Hash, Serialize, Deserialize)]
 pub struct Color(pub u32);
 
 impl std::fmt::Debug for Color {
