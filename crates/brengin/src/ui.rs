@@ -1060,18 +1060,13 @@ impl<'a> Ui<'a> {
         let WidgetInfo { id, .. } = self.begin_widget();
         let cols = columns as i32;
         let history_start = self.ui_state.rect_history.len();
-        let bounds = self.padd_bounds();
+        let bounds = inset_rect(self.ui_state.bounds, self.theme.padding);
+        let old_bounds = std::mem::replace(&mut self.ui_state.bounds, bounds);
 
-        let width = self.ui_state.bounds.width() / cols + 1;
+        let width = bounds.width() / cols + 1;
 
         let dims = (0..cols)
-            .map(|i| {
-                [
-                    self.ui_state.bounds.min_x + i * width,
-                    self.ui_state.bounds.min_x + (i + 1) * width,
-                    0,
-                ]
-            })
+            .map(|i| [bounds.min_x + i * width, bounds.min_x + (i + 1) * width, 0])
             .collect();
 
         let mut cols = Columns {
@@ -1085,8 +1080,9 @@ impl<'a> Ui<'a> {
         contents(&mut cols);
         ///////////////////////
 
+        self.submit_widget(id);
         self.pop_child();
-        self.ui_state.bounds = bounds;
+        self.ui_state.bounds = old_bounds;
         self.with_theme_override(
             ThemeOverride::default().with_padding(Padding::splat(0)),
             |ui| {
