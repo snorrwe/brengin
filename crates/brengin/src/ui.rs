@@ -2370,7 +2370,8 @@ impl<'a> Ui<'a> {
                         changed = true;
                         state.cursor += 1;
                     }
-                    KeyCode::Tab | KeyCode::Enter => {
+                    KeyCode::Tab | KeyCode::Enter | KeyCode::Escape => {
+                        self.ui_inputs.keys.insert(*k);
                         // if not multiline, then enter is a noop
                         is_active = false;
                     }
@@ -2490,22 +2491,23 @@ impl<'a> Ui<'a> {
                 handle,
             );
         }
-        if is_active && state.show_caret {
-            // draw caret
-            let t = state.cursor as f64 / desc.content.len() as f64;
-            let cx = line_width as f64 * t;
-            self.color_rect(
-                x + cx as i32,
-                y,
-                1,
-                line_height,
-                self.theme.primary_color,
-                layer + 2,
-            );
-        }
-
-        if is_active && (is_hovered || !self.mouse_down()) {
-            self.set_active(id);
+        if is_active {
+            if state.show_caret {
+                // draw caret
+                let t = state.cursor as f64 / desc.content.len() as f64;
+                let cx = line_width as f64 * t;
+                self.color_rect(
+                    x + cx as i32,
+                    y,
+                    1,
+                    line_height,
+                    self.theme.primary_color,
+                    layer + 2,
+                );
+            }
+            if is_hovered || !self.mouse_down() {
+                self.set_active(id);
+            }
         }
 
         let w = w.max(self.theme.font_size as i32 * 10);
