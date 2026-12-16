@@ -2537,10 +2537,7 @@ impl<'a> Ui<'a> {
 
     fn padd_bounds_impl(&mut self, padding: Padding) -> UiRect {
         let bounds = self.ui_state.bounds;
-
-        self.ui_state.bounds = padded_rect(padding, bounds, self.ui_state.layout_dir);
-
-        bounds
+        std::mem::replace(&mut self.ui_state.bounds, inset_rect(bounds, padding))
     }
 
     pub fn with_outline(
@@ -3154,7 +3151,7 @@ impl<'a> Ui<'a> {
         self.ui_state.bounds = original_bounds;
 
         let bounds = self.history_bounding_rect(history_start);
-        self.submit_rect(id, bounds, m);
+        self.submit_rect(id, padded_rect(m, bounds, self.ui_state.layout_dir), None);
     }
 
     /// Add background to the widget. If background is None, then the Theme background is used
