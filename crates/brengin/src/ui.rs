@@ -3317,6 +3317,83 @@ impl<'a> Ui<'a> {
             state.anchor.take();
         }
     }
+
+    pub fn with_width(&mut self, width: UiCoord, contents: impl FnOnce(&mut Self)) {
+        let WidgetInfo { id, .. } = self.begin_widget();
+
+        let width = width.as_absolute(self.ui_state.bounds.width());
+        let original_bounds = self.ui_state.bounds;
+        let layout_dir = self.ui_state.layout_dir;
+        set_bounds_to_width(&mut self.ui_state.bounds, width, layout_dir);
+
+        let history_start = self.ui_state.rect_history.len();
+        self.children_content(contents);
+        let mut bounds = self.history_bounding_rect(history_start);
+
+        set_bounds_to_width(&mut bounds, width, layout_dir);
+
+        self.submit_rect(id, bounds, None);
+
+        self.ui_state.bounds = original_bounds;
+    }
+
+    pub fn with_height(&mut self, height: UiCoord, contents: impl FnOnce(&mut Self)) {
+        let WidgetInfo { id, .. } = self.begin_widget();
+
+        let height = height.as_absolute(self.ui_state.bounds.height());
+        let original_bounds = self.ui_state.bounds;
+        let layout_dir = self.ui_state.layout_dir;
+        set_bounds_to_height(&mut self.ui_state.bounds, height, layout_dir);
+
+        let history_start = self.ui_state.rect_history.len();
+        self.children_content(contents);
+        let mut bounds = self.history_bounding_rect(history_start);
+
+        set_bounds_to_height(&mut bounds, height, layout_dir);
+
+        self.submit_rect(id, bounds, None);
+
+        self.ui_state.bounds = original_bounds;
+    }
+
+    pub fn width_box_size(
+        &mut self,
+        width: WrapperSize,
+        height: WrapperSize,
+        contents: impl FnOnce(&mut Self),
+    ) {
+        let WidgetInfo { id, .. } = self.begin_widget();
+
+        let width = width
+            .as_size()
+            .map(|x| x.as_absolute(self.ui_state.bounds.width()));
+        let height = height
+            .as_size()
+            .map(|x| x.as_absolute(self.ui_state.bounds.height()));
+        let original_bounds = self.ui_state.bounds;
+        let layout_dir = self.ui_state.layout_dir;
+        if let Some(width) = width {
+            set_bounds_to_width(&mut self.ui_state.bounds, width, layout_dir);
+        }
+        if let Some(height) = height {
+            set_bounds_to_height(&mut self.ui_state.bounds, height, layout_dir);
+        }
+
+        let history_start = self.ui_state.rect_history.len();
+        self.children_content(contents);
+        let mut bounds = self.history_bounding_rect(history_start);
+
+        if let Some(width) = width {
+            set_bounds_to_width(&mut bounds, width, layout_dir);
+        }
+        if let Some(height) = height {
+            set_bounds_to_height(&mut bounds, height, layout_dir);
+        }
+
+        self.submit_rect(id, bounds, None);
+
+        self.ui_state.bounds = original_bounds;
+    }
 }
 
 fn advance_layout_bounds(bounds: &mut UiRect, dir: LayoutDirection, rect: UiRect) {
@@ -3434,6 +3511,13 @@ pub struct Padding {
 }
 
 impl Padding {
+    pub const ZERO: Self = Padding {
+        left: Some(UiCoord::Absolute(0)),
+        right: Some(UiCoord::Absolute(0)),
+        top: Some(UiCoord::Absolute(0)),
+        bottom: Some(UiCoord::Absolute(0)),
+    };
+
     /// Combine two padding structs. If a given padding field is Some in `self`, then it is selected,
     /// else the corresponding field in `other` is selected
     pub fn or(self, other: Padding) -> Self {
@@ -4795,4 +4879,46 @@ struct PanelState {
 #[derive(Default)]
 struct ToggleState {
     offset_x: i32,
+}
+
+fn set_bounds_to_width(bounds: &mut UiRect, width: i32, layout_dir: LayoutDirection) {
+    let dw = bounds.width() - width;
+    match layout_dir {
+        LayoutDirection::Center
+        | LayoutDirection::TopDown(HorizontalAlignment::Center)
+        | LayoutDirection::BottomUp(HorizontalAlignment::Center) => {
+            bounds.shrink_x(dw);
+        }
+        LayoutDirection::LeftRight(_)
+        | LayoutDirection::TopDown(HorizontalAlignment::Left)
+        | LayoutDirection::BottomUp(HorizontalAlignment::Left) => {
+            bounds.max_x -= dw;
+        }
+        LayoutDirection::RightLeft(_)
+        | LayoutDirection::TopDown(HorizontalAlignment::Right)
+        | LayoutDirection::BottomUp(HorizontalAlignment::Right) => {
+            bounds.min_x += dw;
+        }
+    }
+}
+
+fn set_bounds_to_height(bounds: &mut UiRect, height: i32, layout_dir: LayoutDirection) {
+    let dh = bounds.height() - height;
+    match layout_dir {
+        LayoutDirection::Center
+        | LayoutDirection::LeftRight(VerticalAlignment::Center)
+        | LayoutDirection::RightLeft(VerticalAlignment::Center) => {
+            bounds.shrink_x(dh);
+        }
+        LayoutDirection::TopDown(_)
+        | LayoutDirection::LeftRight(VerticalAlignment::Top)
+        | LayoutDirection::RightLeft(VerticalAlignment::Top) => {
+            bounds.max_y -= dh;
+        }
+        LayoutDirection::BottomUp(_)
+        | LayoutDirection::LeftRight(VerticalAlignment::Bottom)
+        | LayoutDirection::RightLeft(VerticalAlignment::Bottom) => {
+            bounds.max_y += dh;
+        }
+    }
 }
