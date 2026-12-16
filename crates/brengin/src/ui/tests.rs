@@ -79,6 +79,58 @@ fn test_scroll_nested_horizontal_content_keeps_advancing() {
 }
 
 #[test]
+fn test_scroll_outlined_rows_keep_their_margin_past_the_viewport() {
+    with_scroll_area(|ui| {
+        let viewport_bottom = ui.ui_state.bounds.max_y;
+        let mut previous_bottom = None;
+        let mut expected_gap = None;
+        let mut overflowed = false;
+        for _ in 0..10 {
+            let start = ui.ui_state.bounds;
+            overflowed |= start.min_y >= viewport_bottom;
+            let paint_start = ui.ui_state.color_rects.len();
+            ui.margin(
+                Padding {
+                    bottom: Some(UiCoord::Absolute(10)),
+                    ..Padding::default()
+                },
+                |ui| {
+                    ui.with_outline(
+                        OutlineDescriptor {
+                            outline_radius: 2,
+                            ..Default::default()
+                        },
+                        |ui| {
+                            ui.with_width(UiCoord::Percent(90), |ui| {
+                                ui.group(|ui, _| {
+                                    ui.margin(Padding::splat(10), |ui| {
+                                        ui.horizontal(None, |ui| {
+                                            ui.label("Inventory row");
+                                        });
+                                    });
+                                });
+                            });
+                        },
+                    );
+                },
+            );
+            let outline = &ui.ui_state.color_rects[paint_start];
+            let stroke = outline.outline_radius as i32;
+            let top = outline.y - stroke;
+            let bottom = outline.y + outline.h + stroke;
+            assert_eq!(ui.ui_state.bounds.min_y, bottom + 10);
+            if let Some(previous_bottom) = previous_bottom {
+                let gap = top - previous_bottom;
+                assert_eq!(gap, *expected_gap.get_or_insert(gap));
+                assert!(gap >= 10);
+            }
+            previous_bottom = Some(bottom);
+        }
+        assert!(overflowed);
+    });
+}
+
+#[test]
 fn test_advance_layout_bounds_preserves_overflow_cursor() {
     let viewport = UiRect::from_pos_size(200, 150, 400, 300);
     let overflow = UiRect {
@@ -125,6 +177,23 @@ fn test_advance_layout_bounds_preserves_overflow_cursor() {
         let mut bounds = viewport;
         advance_layout_bounds(&mut bounds, dir, overflow);
         assert_eq!(bounds, expected);
+    }
+}
+
+#[test]
+fn test_inset_layout_rect_preserves_only_the_leading_flow_inset_at_overflow() {
+    let bounds = UiRect::from_pos_size(20, 20, 0, 0);
+    for (dir, x, y) in [
+        (LayoutDirection::TopDown(HorizontalAlignment::Left), 20, 30),
+        (LayoutDirection::BottomUp(HorizontalAlignment::Left), 20, 10),
+        (LayoutDirection::LeftRight(VerticalAlignment::Top), 30, 20),
+        (LayoutDirection::RightLeft(VerticalAlignment::Top), 10, 20),
+        (LayoutDirection::Center, 20, 20),
+    ] {
+        assert_eq!(
+            inset_layout_rect(bounds, Padding::splat(10), dir),
+            UiRect::from_pos_size(x, y, 0, 0),
+        );
     }
 }
 

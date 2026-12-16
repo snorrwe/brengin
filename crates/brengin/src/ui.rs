@@ -1060,9 +1060,8 @@ impl<'a> Ui<'a> {
         let WidgetInfo { id, .. } = self.begin_widget();
         let cols = columns as i32;
         let history_start = self.ui_state.rect_history.len();
-        let bounds = inset_rect(self.ui_state.bounds, self.theme.padding);
-        let old_bounds = std::mem::replace(&mut self.ui_state.bounds, bounds);
-
+        let old_bounds = self.padd_bounds();
+        let bounds = self.ui_state.bounds;
         let width = bounds.width() / cols + 1;
 
         let dims = (0..cols)
@@ -2536,8 +2535,8 @@ impl<'a> Ui<'a> {
     }
 
     fn padd_bounds_impl(&mut self, padding: Padding) -> UiRect {
-        let bounds = self.ui_state.bounds;
-        std::mem::replace(&mut self.ui_state.bounds, inset_rect(bounds, padding))
+        let bounds = inset_layout_rect(self.ui_state.bounds, padding, self.ui_state.layout_dir);
+        std::mem::replace(&mut self.ui_state.bounds, bounds)
     }
 
     pub fn with_outline(
@@ -4843,22 +4842,48 @@ fn padded_rect(padding: Padding, mut bounds: UiRect, dir: LayoutDirection) -> Ui
     bounds
 }
 
-/// Shrink `bounds` by `padding` on every side.
-///
-/// When the padding is larger than the rect, collapse to a point that stays inside `bounds`
-/// instead of spilling past the aligned edge.
+/// Inset a fixed rectangle, keeping the collapse point inside it when padding exceeds its size.
 fn inset_rect(bounds: UiRect, padding: Padding) -> UiRect {
+    inset_layout_rect(bounds, padding, LayoutDirection::Center)
+}
+
+/// Inset layout bounds without losing leading padding when the flow axis runs out of space.
+/// Widgets can advance past the viewport; the scissor clips their drawing, not their layout.
+fn inset_layout_rect(bounds: UiRect, padding: Padding, dir: LayoutDirection) -> UiRect {
     let [left, right, top, bottom] = padding.as_abs(bounds.width().max(0), bounds.height().max(0));
-    let min_x = bounds.min_x + left;
-    let max_x = bounds.max_x - right;
-    let min_y = bounds.min_y + top;
-    let max_y = bounds.max_y - bottom;
 
-    let min_x = min_x.clamp(bounds.min_x, bounds.max_x);
-    let max_x = max_x.max(min_x);
-    let min_y = min_y.clamp(bounds.min_y, bounds.max_y);
-    let max_y = max_y.max(min_y);
+    enum AxisFlow {
+        Forward,
+        Reverse,
+        Fixed,
+    }
 
+    fn inset_axis(min: i32, max: i32, start: i32, end: i32, flow: AxisFlow) -> (i32, i32) {
+        match flow {
+            AxisFlow::Forward => {
+                let leading = min + start.max(0);
+                (leading, (max - end).max(leading))
+            }
+            AxisFlow::Reverse => {
+                let leading = max - end.max(0);
+                ((min + start).min(leading), leading)
+            }
+            AxisFlow::Fixed => {
+                let leading = (min + start).clamp(min, max);
+                (leading, (max - end).max(leading))
+            }
+        }
+    }
+
+    let (x_flow, y_flow) = match dir {
+        LayoutDirection::LeftRight(_) => (AxisFlow::Forward, AxisFlow::Fixed),
+        LayoutDirection::RightLeft(_) => (AxisFlow::Reverse, AxisFlow::Fixed),
+        LayoutDirection::TopDown(_) => (AxisFlow::Fixed, AxisFlow::Forward),
+        LayoutDirection::BottomUp(_) => (AxisFlow::Fixed, AxisFlow::Reverse),
+        LayoutDirection::Center => (AxisFlow::Fixed, AxisFlow::Fixed),
+    };
+    let (min_x, max_x) = inset_axis(bounds.min_x, bounds.max_x, left, right, x_flow);
+    let (min_y, max_y) = inset_axis(bounds.min_y, bounds.max_y, top, bottom, y_flow);
     UiRect {
         min_x,
         min_y,
