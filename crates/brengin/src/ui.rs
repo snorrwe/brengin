@@ -4822,10 +4822,10 @@ pub struct AreaDescriptor {
 
 fn padded_rect(padding: Padding, mut bounds: UiRect, dir: LayoutDirection) -> UiRect {
     let [left, right, top, bottom] = padding.as_abs(bounds.width(), bounds.height());
-    bounds.min_x += left;
-    bounds.min_y += top;
-    bounds.max_x -= right;
-    bounds.max_y -= bottom;
+    bounds.min_x -= left;
+    bounds.min_y -= top;
+    bounds.max_x += right;
+    bounds.max_y += bottom;
 
     // In scroll overflow, collapse at the padded leading edge instead of
     // moving the layout cursor back into the previous widget.
