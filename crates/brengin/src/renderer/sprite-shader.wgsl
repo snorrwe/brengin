@@ -39,7 +39,7 @@ struct Instance {
     @location(3) scale: f32,
     @location(4) uv: vec4<f32>,
     @location(5) mask_uv: vec4<f32>,
-    @location(6) color_flip: u32,
+    @location(6) color: u32,
 }
 
 struct VertexOutput {
@@ -64,15 +64,10 @@ fn vs_main(
     instance: Instance,
 ) -> VertexOutput {
     var out: VertexOutput;
-    out.color = parse_rgb(instance.color_flip >> 8);
+    out.color = parse_rgb(instance.color >> 8);
 
-    var uv = model.uv;
-    let flip = instance.color_flip & 0xFF;
-    if flip != 0u {
-        uv.x = 1.0 - uv.x;
-    }
-    out.uv = mix(instance.uv.xy, instance.uv.zw, uv);
-    out.mask_uv = mix(instance.mask_uv.xy, instance.mask_uv.zw, uv);
+    out.uv = mix(instance.uv.xy, instance.uv.zw, model.uv);
+    out.mask_uv = mix(instance.mask_uv.xy, instance.mask_uv.zw, model.uv);
 
     // billboarding
     let scale_x = instance.scale;

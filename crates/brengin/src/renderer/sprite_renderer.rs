@@ -183,7 +183,7 @@ fn compute_sprite_instances(
             uv,
             pos,
             scale,
-            color_flip: (i.color.0 & 0xFFFFFF00) | i.flip as u32,
+            color: i.color.0,
         };
     });
 }
@@ -541,8 +541,7 @@ struct SpriteInstanceRaw {
     scale: f32,
     uv: [f32; 4],
     mask_uv: [f32; 4],
-    /// rgb 24 bits, bool 8 bits
-    color_flip: u32,
+    color: u32,
 }
 
 impl SpriteInstanceRaw {
