@@ -131,6 +131,16 @@ pub struct Transform {
 }
 
 impl Transform {
+    /// Turn this transfomration into a rotation+scaling matrix and a translation vector
+    pub fn compute_affine(&self) -> (glam::Mat3, Vec3) {
+        let (axis, angle) = self.rot.to_axis_angle();
+        (
+            glam::Mat3::from_diagonal(Vec3::splat(self.scale))
+                * glam::Mat3::from_axis_angle(axis, angle),
+            self.pos,
+        )
+    }
+
     pub fn compute_matrix(&self) -> glam::Mat4 {
         glam::Mat4::from_scale_rotation_translation(Vec3::splat(self.scale), self.rot, self.pos)
     }
