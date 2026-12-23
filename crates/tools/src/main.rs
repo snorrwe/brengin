@@ -17,7 +17,8 @@ enum Command {
         assets_path: PathBuf,
         #[arg(default_value = "./assets.data")]
         out_path: PathBuf,
-        /// Do not write checksum next to assets
+        /// Do not write checksum file next to assets
+        /// The checksum will still be printed
         #[arg(long, default_value_t = false)]
         no_checksum: bool,
     },
