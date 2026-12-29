@@ -158,7 +158,6 @@ impl<T> Handle<T> {
     }
 
     pub fn downgrade(&self) -> WeakHandle<T> {
-        
         self.weak.clone()
     }
 
@@ -213,7 +212,7 @@ impl<T> Assets<T> {
         );
         debug_assert!(_old.is_none());
         #[cfg(feature = "tracing")]
-        tracing::debug!(
+        tracing::trace!(
             id = ?handle.id(),
             "Inserted new asset"
         );
@@ -261,7 +260,7 @@ fn gc_assets<T: 'static>(mut assets: ResMut<Assets<T>>) {
         let retain = val.handle.data().data_references.load(Ordering::Relaxed) > 0;
         #[cfg(feature = "tracing")]
         if !retain {
-            tracing::debug!(
+            tracing::trace!(
                 id = ?_id,
                 "Garbage collecting"
             );
